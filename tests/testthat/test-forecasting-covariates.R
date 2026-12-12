@@ -58,35 +58,22 @@
     options$dependent.types <- "scale"
     options$time.types <- if (nzchar(options$time)) "scale" else character()
     options$covariates.types <- rep("scale", length(options$covariates))
-    encodedInput <- jaspTools:::encodeOptionsAndDataset(options, data)
-    expect_gt(nrow(encodedInput$encodingMap), 0L)
-    expect_setequal(encodedInput$encodingMap$original,
-                    unique(c(options$dependent, options$time, options$covariates)))
-    expect_false(identical(encodedInput$dataset, data))
-
-    # jaspTools returns an encoding map but does not install a name decoder.
-    # Emulate Desktop's callback contract for this run; this is not GUI testing.
-    decoderName <- ".decodeColNamesLax"
-    hadDecoder <- exists(decoderName, envir = .GlobalEnv, inherits = FALSE)
-    oldDecoder <- if (hadDecoder) get(decoderName, envir = .GlobalEnv) else NULL
-    on.exit({
-      if (hadDecoder) assign(decoderName, oldDecoder, envir = .GlobalEnv)
-      else rm(list = decoderName, envir = .GlobalEnv)
-    }, add = TRUE)
-    encodingMap <- encodedInput$encodingMap
-    assign(decoderName, function(value) {
-      index <- match(value, encodingMap$encoded)
-      matched <- !is.na(index)
-      value[matched] <- encodingMap$original[index[matched]]
-      value
-    }, envir = .GlobalEnv)
-    expect_equal(jaspBase::decodeColNames(encodedInput$options$covariates),
-                 options$covariates)
-    options <- encodedInput$options
-    data <- encodedInput$dataset
   }
-  jaspTools::runAnalysis("Forecasting", data, options, view = FALSE,
-                         encodedDataset = encoded)
+  result <- jaspTools::runAnalysis("Forecasting", data, options, view = FALSE)
+  if (encoded) {
+    # runAnalysis now owns encoding. Check the actual bridge columns while
+    # this analysis is still loaded, including non-syntactic predictor names.
+    loaded <- jaspSyntax::readLoadedDataset(decode = FALSE)
+    original <- jaspSyntax::decodeColumnNames(names(loaded))
+    selected <- unique(c(options$dependent, options$time, options$covariates))
+    index <- match(selected, original)
+    expect_false(anyNA(index))
+    expect_true(all(names(loaded)[index] != selected))
+    expect_identical(jaspBase::decodeColNames(names(loaded)[index]), selected)
+    for (i in seq_along(selected))
+      expect_equal(as.numeric(loaded[[index[i]]]), as.numeric(data[[selected[i]]]))
+  }
+  result
 }
 
 test_that("forecast data preserve predictor values while sorting the time grid", {

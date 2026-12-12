@@ -262,7 +262,10 @@ test_that("unfinished network input is not presented as a completed empty networ
   missing <- .netNodesOccasion("Missing")
   missing$connections <- NULL
   options$connectionList <- list(options$connectionList[[1L]], unfinished, missing)
-  result <- .netNodesRun(options)
+  result <- withNetworkInput(.netNodesRun(options), function(bound) {
+    bound$connectionList[[3L]]$connections <- NULL
+    bound
+  })
   expect_identical(result$status, "complete")
   expect_identical(.netNodesOutput(result, "networkPlotContainer")$status, "complete")
   for (occasion in c("Unfinished", "Missing")) {

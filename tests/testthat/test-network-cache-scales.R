@@ -151,9 +151,7 @@ test_that("native dependency invalidation refreshes Network outputs without repl
     if (recorded$entered) return(invisible(NULL))
     recorded$entered <- TRUE
     change <- function(options) {
-      # Match runAnalysis's JSON representation; changing scalar/array encoding
-      # would invalidate dependencies even when their R values are unchanged.
-      native$changeOptions(jsonlite::toJSON(options))
+      native$changeOptions(nativeOptionsJson(options))
     }
     run(jaspResults, NULL, options)
     recorded$reused <- c(recorded$plots, recorded$summaries)

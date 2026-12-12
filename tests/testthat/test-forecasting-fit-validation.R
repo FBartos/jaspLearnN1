@@ -187,17 +187,19 @@ test_that("a fit-validation failure consumes its export click until an explicit 
     options$p <- options$q <- 5L
     options$forecastExportRequest <- TRUE
     change()
-    expect_error(run(jaspResults, data, options), "did not converge|too few observations")
+    # The replay uses encoded option names. Read the matching native data
+    # again, just as Forecasting does when the model changes in JASP.
+    expect_error(run(jaspResults, NULL, options), "did not converge|too few observations")
     expect_true(jaspResults[["forecastExportState"]]$object$observedRequest)
     expect_false(file.exists(path))
     options$p <- options$q <- 0L
     change()
-    run(jaspResults, data, options)
+    run(jaspResults, NULL, options)
     expect_false(file.exists(path))
     expect_identical(jaspResults[["forecastExportState"]]$object$status, "pending")
     options$forecastExportRequest <- FALSE
     change()
-    run(jaspResults, data, options)
+    run(jaspResults, NULL, options)
     expect_true(file.exists(path))
     expect_identical(jaspResults[["forecastExportState"]]$object$status, "success")
   }, .package = "jaspLearnN1")

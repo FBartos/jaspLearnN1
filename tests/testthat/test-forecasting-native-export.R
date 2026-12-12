@@ -60,9 +60,7 @@ test_that("native forecast invalidation refreshes predictions without replaying 
     recorded$entered <- TRUE
     counts <- function() c(recorded$fits, recorded$predictions, recorded$plots)
     change <- function() {
-      # Keep runAnalysis's scalar/array encoding so unchanged options do not
-      # spuriously invalidate native dependencies.
-      native$changeOptions(jsonlite::toJSON(options))
+      native$changeOptions(nativeOptionsJson(options))
     }
     journal <- function() jaspResults[["forecastExportState"]]$object
     recorded$initialWrites <- recorded$writes

@@ -375,7 +375,20 @@ test_that("a comparison-selection error preserves other valid Treatment results"
   options <- .treatCompOptions()
   options$comparisonPhase <- "A phase from another dataset"
   options$coefficientsTable <- options$autocorrelationTable <- TRUE
-  result <- jaspTools::runAnalysis("Treatment", data, options, view = FALSE)
+  expect_error(jaspTools::runAnalysis("Treatment", data, options, view = FALSE),
+               "comparisonPhase: Unknown option A phase from another dataset", fixed = TRUE)
+
+  # A fresh form rejects a stale phase. Exercise the backend's recovery
+  # separately by changing the selection after form validation.
+  stalePhase <- options$comparisonPhase
+  options$comparisonPhase <- ""
+  compare <- .treatCompFunction(".ln1TreatCreatePhaseComparisons")
+  result <- testthat::with_mocked_bindings({
+    jaspTools::runAnalysis("Treatment", data, options, view = FALSE)
+  }, .ln1TreatCreatePhaseComparisons = function(jaspResults, dataset, options, ready) {
+    options$comparisonPhase <- stalePhase
+    compare(jaspResults, dataset, options, ready)
+  }, .package = "jaspLearnN1")
   expect_identical(result$status, "complete")
   expect_identical(result$results$phaseComparisons$status, "error")
   expect_match(result$results$phaseComparisons$error$errorMessage, "phase.*unavailable")

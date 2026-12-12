@@ -50,8 +50,17 @@ test_that("selecting or restoring a forecast destination never writes without a 
     for (request in c(FALSE, TRUE)) {
       options$forecastExportSession <- session
       options$forecastExportRequest <- request
-      output <- .foreExportRun(options)
+      # An omitted session gets a new ID at form initialization. Exercise
+      # the pre-initialization state at the export handler itself.
+      begin <- .foreExportFunction(".ln1ForeBeginExport")
+      output <- testthat::with_mocked_bindings({
+        .foreExportRun(options)
+      }, .ln1ForeBeginExport = function(jaspResults, options) {
+        options$forecastExportSession <- session
+        begin(jaspResults, options)
+      }, .package = "jaspLearnN1")
       expect_identical(output$result$status, "complete")
+      expect_identical(output$recorded$initial$session, session)
       expect_identical(readLines(path), "user file")
     }
   }

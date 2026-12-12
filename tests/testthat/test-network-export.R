@@ -120,8 +120,12 @@ test_that("button transitions without an initialized form session cannot export"
       options <- .netExportOptions(path)
       options$networkExportSession <- session
       options$networkExportRequest <- token
-      output <- .netExportRun(options)
+      output <- withNetworkInput(.netExportRun(options), function(bound) {
+        bound$networkExportSession <- session
+        bound
+      })
       .netExportExpectAnalysisOutputs(output$result)
+      expect_identical(output$recorded$firstState$session, session)
       expect_identical(output$recorded$firstState$status, "pending")
       expect_identical(readLines(path), sentinel)
     }
@@ -203,7 +207,10 @@ test_that("all-unfinished assessments leave an existing destination untouched", 
     .netExportAssessment("Unfinished row", connections = list(
       list(connectionFrom = "", connectionTo = "B", connectionStrength = .5))),
     incompleteMatrix)
-  output <- .netExportRun(options)
+  output <- withNetworkInput(.netExportRun(options), function(bound) {
+    bound$connectionList[[2L]]$allConnectionStrengths <- list()
+    bound
+  })
   expect_identical(output$result$status, "complete")
   expect_identical(output$recorded$firstState$status, "incomplete")
   expect_length(output$recorded$firstState$completed, 0L)

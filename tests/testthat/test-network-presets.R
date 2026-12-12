@@ -284,7 +284,10 @@ test_that("fresh-session saves require the QML-normalized click protocol", {
     options$networkPresetSavePath <- path
     options$networkPresetSaveRequest <- TRUE
     options$networkExportSession <- session
-    output <- .netPresetRun(options)
+    output <- withNetworkInput(.netPresetRun(options), function(bound) {
+      bound$networkExportSession <- session
+      bound
+    })
     expect_identical(output$result$status, "complete")
     expect_identical(file.exists(path), identical(session, "fresh-form"))
   }
