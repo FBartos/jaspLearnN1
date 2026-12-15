@@ -3,8 +3,16 @@ on:
     paths: ['**.R', '**.qml', '**.js', 'tests/**', '**.Rd', '**.c', '**.cpp', '**.h', '**.hpp', 'DESCRIPTION', 'NAMESPACE', 'renv.lock', 'MAKEVARS', 'MAKEVARS.win', '**.yml']
   pull_request:
     paths: ['**.R', '**.qml', '**.js', 'tests/**', '**.Rd', '**.c', '**.cpp', '**.h', '**.hpp', 'DESCRIPTION', 'NAMESPACE', 'renv.lock', 'MAKEVARS', 'MAKEVARS.win', '**.yml']
+  # Sunday night (UTC)
   schedule:
-    - cron:  '13 12 * * 1-5'
+    - cron: '13 22 * * 0'
+  # Run manually from the Actions tab on any branch
+  workflow_dispatch:
+    inputs:
+      jaspsyntax:
+        description: 'Empty: JASP development (jaspSyntax development) on every platform, plus the current JASP release on Ubuntu. Or only one: r-universe (the current JASP release), a jaspSyntax branch or commit (JASP development with that jaspSyntax), or a release tag (e.g. v0.99.0.2: that JASP version)'
+        type: string
+        default: ''
 
 name: unit-tests
 
@@ -25,11 +33,12 @@ jobs:
           node tests/qml/test-forecasting-actions.js
 
   unit-tests:
-
-    uses: jasp-stats/jasp-actions/.github/workflows/unittests.yml@master
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
+    uses: jasp-stats/jasp-actions/.github/workflows/unittests.yml@v1
     with:
-      needs_JAGS:   false
-      needs_igraph: false
+      needs_JAGS: false
+      jasp_release_job: true
+      jaspsyntax: ${{ inputs.jaspsyntax }}
 
   qml-treatment-bindings:
     runs-on: ubuntu-latest

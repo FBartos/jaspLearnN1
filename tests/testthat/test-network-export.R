@@ -6,6 +6,8 @@
   if (is.null(connections)) connections <- list(
     list(connectionFrom = "A", connectionTo = "B", connectionStrength = .5),
     list(connectionFrom = "B", connectionTo = "C", connectionStrength = 0))
+  for (i in seq_along(connections))
+    connections[[i]]$value <- as.character(i)
   list(name = name, connections = connections, allConnections = FALSE,
        allConnectionStrengths = list(), plotNetwork = TRUE,
        centrality = TRUE, edgeWeightTable = TRUE)
@@ -18,9 +20,10 @@
   options$networkExportRequest <- FALSE
   options$networkExportSession <- "native-export-test"
   options$plotLayout <- "linear"
-  options$problems <- list(list(problemName = "A", problemSeverity = .8),
-                           list(problemName = "B", problemSeverity = .2),
-                           list(problemName = "C", problemSeverity = .5))
+  options$problems <- list(
+    list(value = "1", problemName = "A", problemSeverity = .8, problemSeverityRated = TRUE),
+    list(value = "2", problemName = "B", problemSeverity = .2, problemSeverityRated = TRUE),
+    list(value = "3", problemName = "C", problemSeverity = .5, problemSeverityRated = TRUE))
   options$connectionList <- list(.netExportAssessment())
   options
 }
@@ -117,8 +120,12 @@ test_that("button transitions without an initialized form session cannot export"
       options <- .netExportOptions(path)
       options$networkExportSession <- session
       options$networkExportRequest <- token
-      output <- .netExportRun(options)
+      output <- withNetworkInput(.netExportRun(options), function(bound) {
+        bound$networkExportSession <- session
+        bound
+      })
       .netExportExpectAnalysisOutputs(output$result)
+      expect_identical(output$recorded$firstState$session, session)
       expect_identical(output$recorded$firstState$status, "pending")
       expect_identical(readLines(path), sentinel)
     }
@@ -200,7 +207,10 @@ test_that("all-unfinished assessments leave an existing destination untouched", 
     .netExportAssessment("Unfinished row", connections = list(
       list(connectionFrom = "", connectionTo = "B", connectionStrength = .5))),
     incompleteMatrix)
-  output <- .netExportRun(options)
+  output <- withNetworkInput(.netExportRun(options), function(bound) {
+    bound$connectionList[[2L]]$allConnectionStrengths <- list()
+    bound
+  })
   expect_identical(output$result$status, "complete")
   expect_identical(output$recorded$firstState$status, "incomplete")
   expect_length(output$recorded$firstState$completed, 0L)

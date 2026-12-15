@@ -11,7 +11,7 @@ on:
 jobs:
   coverage:
     if: github.event_name == 'push' || github.event.pull_request.draft == false
-    uses: jasp-stats/jasp-actions/.github/workflows/coverage.yml@master
+    uses: jasp-stats/jasp-actions/.github/workflows/coverage.yml@v1
     with:
       needs_JAGS: false
     secrets:
