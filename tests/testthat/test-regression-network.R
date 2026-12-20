@@ -2628,10 +2628,13 @@ test_that("Network specification works", {
       occasion$connections[[i]]$value <- as.character(i)
     occasion
   })
-  set.seed(1)
+  # The references used the historical sampler in the analysis and the current
+  # sampler when drawing the repelled labels. Restore the caller on test exit.
+  withr::local_seed(1, .rng_sample_kind = "Rounding")
   dataset <- NULL
   results <- runAnalysis("Network", dataset, options)
 
+  RNGkind(sample.kind = "Rejection")
   tableRows <- function(name) {
     table <- results$results$centralityTableContainer$collection[[paste0("centralityTableContainer_", name)]]
     do.call(rbind, lapply(table$data, as.data.frame))
